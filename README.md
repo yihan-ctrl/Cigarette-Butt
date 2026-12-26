@@ -52,7 +52,18 @@ pip install -r requirements.txt
 pip install torch --index-url https://download.pytorch.org/whl/cpu
 ```
 
-权重文件不纳入版本控制。将训练导出的 `best.pt` 放在项目根目录，或通过 `CIG_WEIGHTS` 指定路径。
+权重文件不纳入版本控制，请从 [GitHub Releases](https://github.com/yihan-ctrl/Cigarette-Butt/releases) 下载 `best.pt` 并放在项目根目录，或通过 `CIG_WEIGHTS` 指定路径。
+
+校验下载文件的完整性（SHA-256）：
+
+```bash
+# Windows
+certutil -hashfile best.pt SHA256
+# Linux / macOS
+sha256sum best.pt
+```
+
+预期值：`c1f08fe6ef0ac63cc5a3749c0f2c99366875de53102f6ee2916d581622479130`。PyTorch `.pt` 权重基于 pickle 反序列化，请仅加载来自可信来源且校验一致的权重文件。
 
 ## 快速开始
 

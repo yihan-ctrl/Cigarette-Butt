@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>香烟 / 烟头检测 · CPU 推理工作台</title>
+<style>
+  :root{
+    --bg:#f4f6fa; --surface:#ffffff; --border:#e3e8f0; --ink:#1d2433;
+    --muted:#6b7688; --accent:#2952cc; --accent-soft:#eaf0ff;
+    --butt:#e0483e; --cig:#f08c20; --ok:#1a9d66;
+    --radius:12px; --shadow:0 2px 12px rgba(29,36,51,.06);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font:14px/1.55 "Segoe UI","Microsoft YaHei",system-ui,sans-serif}
+  header{background:var(--surface);border-bottom:1px solid var(--border);
+         padding:14px 24px;display:flex;align-items:center;justify-content:space-between}
+  .brand{display:flex;align-items:center;gap:12px}
+  .logo{width:36px;height:36px;border-radius:9px;background:var(--accent);
+        display:grid;place-items:center;color:#fff;font-weight:700;font-size:17px}
+  h1{margin:0;font-size:17px;font-weight:650;letter-spacing:.2px}
+  .sub{color:var(--muted);font-size:12px;margin-top:1px}
+  .status{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted)}
+  .dot{width:8px;height:8px;border-radius:50%;background:#cbd3e0}
+  .dot.on{background:var(--ok);box-shadow:0 0 0 3px rgba(26,157,102,.14)}
+  .wrap{display:grid;grid-template-columns:340px 1fr;gap:20px;padding:20px 24px;max-width:1600px;margin:0 auto}
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
+        box-shadow:var(--shadow);padding:18px}
+  .card h2{margin:0 0 14px;font-size:13px;font-weight:650;color:var(--muted);
+           text-transform:uppercase;letter-spacing:.8px}
+  .drop{border:1.5px dashed #c3cfe3;border-radius:10px;background:#fafbfe;
+        padding:26px 14px;text-align:center;cursor:pointer;transition:.18s}
+  .drop:hover,.drop.drag{border-color:var(--accent);background:var(--accent-soft)}
+  .drop .icon{font-size:28px;line-height:1;margin-bottom:8px;color:var(--accent)}
+  .drop .t1{font-weight:600;font-size:13px}
+  .drop .t2{color:var(--muted);font-size:11px;margin-top:4px}
+  .fileinfo{margin-top:10px;font-size:12px;color:var(--muted);word-break:break-all;min-height:18px}
+  .field{margin-top:16px}
+  .field label{display:flex;justify-content:space-between;font-size:12px;font-weight:600;margin-bottom:6px}
+  .field label span{color:var(--accent);font-weight:700}
+  select,input[type=text]{width:100%;padding:9px 10px;border:1px solid var(--border);
+       border-radius:8px;background:#fff;color:var(--ink);font:inherit;outline:none}
+  select:focus,input[type=text]:focus{border-color:var(--accent)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  .row{display:flex;gap:8px;margin-top:16px}
+  button{border:0;border-radius:8px;padding:10px 14px;font:inherit;font-weight:600;cursor:pointer;transition:.15s}
+  .btn-primary{background:var(--accent);color:#fff;flex:1}
+  .btn-primary:hover{background:#1e40ad}
+  .btn-ghost{background:#eef2f8;color:var(--ink)}
+  .btn-ghost:hover{background:#e2e8f2}
+  .btn:disabled{opacity:.55;cursor:not-allowed}
+  .divider{height:1px;background:var(--border);margin:18px 0}
+  .hint{font-size:11px;color:var(--muted);line-height:1.6;margin:10px 0 0}
+  .preview{min-height:420px;background:#141923;border-radius:10px;display:grid;
+           place-items:center;overflow:hidden;position:relative;color:#7c879c}
+  .preview img,.preview video{max-width:100%;max-height:600px;display:block;object-fit:contain}
+  .empty{text-align:center;padding:40px 20px}
+  .empty .big{font-size:38px;opacity:.55;margin-bottom:10px}
+  .empty .t{font-size:14px;color:#c5cede}
+  .empty .s{font-size:12px;color:#7c879c;margin-top:6px}
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:16px}
+  .kpi{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:13px 16px}
+  .kpi .k{font-size:11px;color:var(--muted);font-weight:600}
+  .kpi .v{font-size:24px;font-weight:700;margin-top:3px;font-variant-numeric:tabular-nums}
+  .kpi.butt .v{color:var(--butt)} .kpi.cig .v{color:var(--cig)}
+  .kpi .u{font-size:11px;color:var(--muted);font-weight:500;margin-left:3px}
+  table{width:100%;border-collapse:collapse;font-size:12px;margin-top:6px}
+  th{text-align:left;color:var(--muted);font-weight:600;padding:8px 10px;border-bottom:1px solid var(--border)}
+  td{padding:8px 10px;border-bottom:1px solid #f0f3f8}
+  tr:last-child td{border-bottom:0}
+  .tag{display:inline-block;padding:2px 8px;border-radius:99px;font-size:11px;font-weight:650}
+  .tag.butt{background:#fdeceb;color:var(--butt)} .tag.cig{background:#fff3e4;color:var(--cig)}
+  .bar{display:flex;align-items:center;gap:10px;font-size:12px;color:var(--muted);margin-top:12px}
+  .bar a{color:var(--accent);text-decoration:none;font-weight:600}
+  .bar a:hover{text-decoration:underline}
+  .toolbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+  .toolbar .title{font-weight:650;font-size:15px}
+  .toolbar .meta{font-size:12px;color:var(--muted)}
+  .err{background:#fdeceb;color:#b8332a;border:1px solid #f7c9c5;border-radius:8px;
+       padding:10px 12px;margin-top:12px;font-size:12px;display:none}
+  .spin{display:inline-block;width:13px;height:13px;border:2px solid rgba(255,255,255,.4);
+        border-top-color:#fff;border-radius:50%;animation:sp .7s linear infinite;vertical-align:-2px}
+  @keyframes sp{to{transform:rotate(360deg)}}
+  @media(max-width:980px){.wrap{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="logo">◎</div>
+    <div>
+      <h1>香烟 / 烟头检测工作台</h1>
+      <div class="sub">YOLO26s · 本地 CPU 推理 · best.pt</div>
+    </div>
+  </div>
+  <div class="status"><i class="dot" id="dot"></i><span id="statusText">正在连接服务…</span></div>
+</header>
+
+<div class="wrap">
+  <!-- 左侧控制栏 -->
+  <div>
+    <div class="card">
+      <h2>输入与推理参数</h2>
+      <div class="drop" id="drop">
+        <div class="icon">⬆</div>
+        <div class="t1">点击选择或拖拽文件到此处</div>
+        <div class="t2">支持 jpg / png / bmp / webp / mp4 / avi / mov</div>
+      </div>
+      <input type="file" id="file" accept="image/*,video/*" hidden>
+      <div class="fileinfo" id="fileInfo">尚未选择文件</div>
+
+      <div class="field">
+        <label>输入分辨率 imgsz <span id="imgszVal">640</span></label>
+        <select id="imgsz">
+          <option value="320">320 · 最快</option>
+          <option value="480">480 · 快速</option>
+          <option value="640" selected>640 · 均衡（推荐）</option>
+          <option value="960">960 · 高精度（小目标）</option>
+          <option value="1280">1280 · 最高精度</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>置信度阈值 conf <span id="confVal">0.25</span></label>
+        <input type="range" id="conf" min="0.05" max="0.90" step="0.05" value="0.25">
+      </div>
+
+      <div class="row">
+        <button class="btn-primary" id="runBtn">开始检测</button>
+        <button class="btn-ghost" id="clearBtn">清空</button>
+      </div>
+      <div class="err" id="err"></div>
+      <p class="hint">烟头漏检多 → 提高 imgsz 或降低 conf；误报多 → 提高 conf。视频最长处理 900 帧。</p>
+    </div>
+
+    <div class="card" style="margin-top:16px">
+      <h2>实时视频流</h2>
+      <div class="field" style="margin-top:0">
+        <label>视频来源</label>
+        <select id="streamSource">
+          <option value="camera" selected>电脑摄像头（本机浏览器）</option>
+          <option value="network">网络流 RTSP / HTTP / 摄像头编号</option>
+        </select>
+      </div>
+      <div id="networkFields" style="display:none">
+        <div class="field" style="margin-top:10px">
+          <label>流地址 RTSP / HTTP / 设备号</label>
+          <input type="text" id="streamUrl" placeholder="rtsp://192.168.1.20:8554/live 或 http://...:8080/video 或 0">
+        </div>
+      </div>
+      <div class="row">
+        <button class="btn-primary" id="streamBtn">开启摄像头检测</button>
+        <button class="btn-ghost" id="stopBtn">停止</button>
+      </div>
+      <p class="hint" id="streamHint">摄像头由本机浏览器采集，需通过 HTTPS 访问并信任证书；纯 CPU 推理约 1–2 FPS，建议 imgsz 选 320 或 480 提升流畅度。</p>
+    </div>
+  </div>
+
+  <!-- 右侧结果区 -->
+  <div>
+    <div class="card">
+      <div class="toolbar">
+        <div class="title">检测预览</div>
+        <div class="meta" id="meta">等待输入</div>
+      </div>
+      <div class="preview" id="preview">
+        <div class="empty">
+          <div class="big">◫</div>
+          <div class="t">上传图片或视频，开始检测</div>
+          <div class="s">红色框 = 烟头 cig_butt　橙色框 = 香烟 cigarette</div>
+        </div>
+      </div>
+      <div class="bar" id="downloadBar" style="display:none">
+        <span id="resultMeta"></span>
+        <a id="downloadLink" href="#" download>下载带框结果</a>
+      </div>
+    </div>
+
+    <div class="kpis">
+      <div class="kpi"><div class="k">检测总数</div><div class="v" id="kTotal">0</div></div>
+      <div class="kpi butt"><div class="k">烟头 cig_butt</div><div class="v" id="kButt">0</div></div>
+      <div class="kpi cig"><div class="k">香烟 cigarette</div><div class="v" id="kCig">0</div></div>
+      <div class="kpi"><div class="k">推理耗时</div><div class="v" id="kMs">0<span class="u">ms</span></div></div>
+    </div>
+
+    <div class="card" style="margin-top:16px">
+      <h2>检测明细</h2>
+      <div id="tableWrap" style="color:var(--muted);font-size:12px">暂无检测结果</div>
+    </div>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+let selectedFile = null, streamActive = false, lastUrl = '';
+let camStream = null, camLoopActive = false, camInFlight = false;
+let camFrames = 0, camStart = 0, camVideo = null, camCanvas = null;
+
+fetch('/api/health').then(r=>r.json()).then(d=>{
+  $('dot').classList.add('on');
+  $('statusText').textContent = `服务就绪 · ${d.model} · ${d.device.toUpperCase()} · 2 类`;
+}).catch(()=>{ $('statusText').textContent='服务未连接'; });
+
+function showErr(msg){
+  $('err').textContent = msg || '';
+  $('err').style.display = msg ? 'block' : 'none';
+}
+function setBusy(b){
+  $('runBtn').disabled = b;
+  $('runBtn').innerHTML = b ? '<span class="spin"></span> 推理中…' : '开始检测';
+}
+function fmt(n,d=2){ return Number(n).toFixed(d); }
+
+$('drop').onclick = ()=>$('file').click();
+$('drop').ondragover = e=>{e.preventDefault();$('drop').classList.add('drag')};
+$('drop').ondragleave = ()=>$('drop').classList.remove('drag');
+$('drop').ondrop = e=>{
+  e.preventDefault();$('drop').classList.remove('drag');
+  if(e.dataTransfer.files.length) pick(e.dataTransfer.files[0]);
+};
+$('file').onchange = e=>{ if(e.target.files.length) pick(e.target.files[0]); };
+function pick(f){
+  selectedFile = f;
+  $('fileInfo').textContent = `${f.name} · ${(f.size/1024/1024).toFixed(2)} MB`;
+  showErr('');
+}
+$('imgsz').onchange = ()=>$('imgszVal').textContent = $('imgsz').value;
+$('conf').oninput = ()=>$('confVal').textContent = fmt($('conf').value);
+
+function stopStream(){
+  streamActive = false;
+  camLoopActive = false;
+  camInFlight = false;
+  if(camStream){
+    camStream.getTracks().forEach(t=>t.stop());
+    camStream = null;
+  }
+  if(camVideo){
+    camVideo.srcObject = null;
+    camVideo = null;
+  }
+  $('preview').innerHTML = '<div class="empty"><div class="big">◫</div><div class="t">上传图片或视频，开始检测</div><div class="s">红色框 = 烟头 cig_butt　橙色框 = 香烟 cigarette</div></div>';
+  $('streamBtn').textContent = $('streamSource').value === 'camera' ? '开启摄像头检测' : '开启实时流';
+  $('meta').textContent = '已停止实时流';
+}
+
+$('runBtn').onclick = async ()=>{
+  if(!selectedFile){ showErr('请先选择一张图片或一个视频文件'); return; }
+  if(streamActive || camLoopActive) stopStream();
+  showErr(''); setBusy(true);
+  $('meta').textContent = '正在 CPU 上推理…';
+  const fd = new FormData();
+  fd.append('file', selectedFile);
+  fd.append('imgsz', $('imgsz').value);
+  fd.append('conf', $('conf').value);
+  try{
+    const r = await fetch('/api/detect', {method:'POST', body:fd});
+    const d = await r.json();
+    if(!r.ok || !d.ok) throw new Error(d.error || '请求失败');
+    lastUrl = d.result_url;
+    if(d.type === 'video'){
+      $('preview').innerHTML = `<video src="${d.result_url}?t=${Date.now()}" controls autoplay loop></video>`;
+    }else{
+      $('preview').innerHTML = `<img src="${d.result_url}?t=${Date.now()}" alt="检测结果">`;
+    }
+    $('meta').textContent = `${selectedFile.name} · ${d.imgsz}px · conf ${d.conf}`;
+    $('downloadBar').style.display = 'flex';
+    $('downloadLink').href = d.result_url;
+    $('resultMeta').textContent = d.type==='video'
+      ? `视频 ${d.frames} 帧 · 平均 ${d.fps} FPS · 累计 ${d.detections} 次检出`
+      : `${d.width}×${d.height} · 推理 ${d.avg_ms} ms`;
+    $('kTotal').textContent = d.detections;
+    $('kButt').textContent = d.counts['烟头 cig_butt'] || 0;
+    $('kCig').textContent = d.counts['香烟 cigarette'] || 0;
+    $('kMs').innerHTML = (d.type==='video'?d.avg_ms:d.avg_ms) + '<span class="u">ms</span>';
+    renderTable(d.items, d.type==='video');
+  }catch(e){ showErr(e.message); $('meta').textContent='检测失败'; }
+  finally{ setBusy(false); }
+};
+
+function renderTable(items, isVideo){
+  if(isVideo){
+    $('tableWrap').innerHTML = `<div style="padding:8px 0">视频逐帧处理完成，共检出 <b>${items.length}</b> 个目标（明细见带框视频）。</div>`;
+    return;
+  }
+  if(!items.length){ $('tableWrap').textContent='本次未检出目标，可尝试降低置信度或提高分辨率。'; return; }
+  let h = '<table><thead><tr><th>#</th><th>类别</th><th>置信度</th><th>坐标 (x1,y1,x2,y2)</th></tr></thead><tbody>';
+  items.forEach((it,i)=>{
+    const cls = it.cls===0?'butt':'cig';
+    h += `<tr><td>${i+1}</td><td><span class="tag ${cls}">${it.label}</span></td>
+          <td>${fmt(it.conf,3)}</td><td>${it.box.join(', ')}</td></tr>`;
+  });
+  $('tableWrap').innerHTML = h + '</tbody></table>';
+}
+
+$('clearBtn').onclick = ()=>{
+  selectedFile=null; $('file').value=''; $('fileInfo').textContent='尚未选择文件';
+  stopStream(); $('downloadBar').style.display='none';
+  $('kTotal').textContent='0'; $('kButt').textContent='0'; $('kCig').textContent='0';
+  $('kMs').innerHTML='0<span class="u">ms</span>';
+  $('tableWrap').textContent='暂无检测结果'; $('meta').textContent='等待输入'; showErr('');
+};
+
+$('streamSource').onchange = ()=>{
+  if(streamActive || camLoopActive) stopStream();
+  const isCam = $('streamSource').value === 'camera';
+  $('networkFields').style.display = isCam ? 'none' : 'block';
+  $('streamBtn').textContent = isCam ? '开启摄像头检测' : '开启实时流';
+  $('streamHint').textContent = isCam
+    ? '摄像头由本机浏览器采集，需通过 HTTPS 访问并信任证书；纯 CPU 推理约 1–2 FPS，建议 imgsz 选 320 或 480 提升流畅度。'
+    : '填入 RTSP / HTTP 地址，或填数字（如 0）调用服务端电脑摄像头。手机安装 IP Webcam / DroidCam，连同一网络后使用。纯 CPU 推理约 1–3 FPS。';
+  showErr('');
+};
+
+function updateCamMetrics(d){
+  $('kTotal').textContent = d.count || 0;
+  $('kButt').textContent = (d.counts && d.counts['cig_butt']) || 0;
+  $('kCig').textContent = (d.counts && d.counts['cigarette']) || 0;
+  $('kMs').innerHTML = Math.round(d.inference_ms || 0) + '<span class="u">ms</span>';
+  const items = (d.detections || []).map(x=>({cls:x.cls, label:x.label, conf:x.conf, box:x.bbox}));
+  renderTable(items, false);
+}
+
+async function camTick(){
+  if(!camLoopActive) return;
+  if(!camVideo || camVideo.readyState < 2){ setTimeout(camTick, 100); return; }
+  camInFlight = true;
+  if(!camCanvas) camCanvas = document.createElement('canvas');
+  const vw = camVideo.videoWidth || 640, vh = camVideo.videoHeight || 480;
+  const scale = Math.min(1, 960 / vw);
+  camCanvas.width = Math.round(vw * scale);
+  camCanvas.height = Math.round(vh * scale);
+  camCanvas.getContext('2d').drawImage(camVideo, 0, 0, camCanvas.width, camCanvas.height);
+  const b64 = camCanvas.toDataURL('image/jpeg', 0.82).split(',')[1];
+  try{
+    const r = await fetch('/api/v1/detect', {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        image: b64,
+        imgsz: Number($('imgsz').value),
+        conf: Number($('conf').value),
+        return_image: true
+      })
+    });
+    const res = await r.json();
+    if(res.code !== 0) throw new Error(res.message || '检测失败');
+    const d = res.data;
+    if(!camLoopActive) return;
+    const img = $('camResult');
+    if(img && d.result_base64) img.src = 'data:image/jpeg;base64,' + d.result_base64;
+    updateCamMetrics(d);
+    camFrames++;
+    const fps = camFrames / Math.max((performance.now() - camStart) / 1000, 0.01);
+    $('meta').textContent = `摄像头实时检测 · ${fps.toFixed(1)} FPS · ${camCanvas.width}×${camCanvas.height} · CPU`;
+  }catch(e){
+    camLoopActive = false;
+    showErr('摄像头检测中断：' + e.message);
+    $('meta').textContent = '摄像头检测失败';
+    return;
+  }finally{
+    camInFlight = false;
+  }
+  if(camLoopActive) setTimeout(camTick, 30);
+}
+
+async function startCameraDetect(){
+  if(!window.isSecureContext){
+    showErr('浏览器摄像头需要安全上下文：请通过 https:// 访问本服务，并信任自签名证书。');
+    return;
+  }
+  if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+    showErr('当前浏览器不支持摄像头采集，请使用最新版 Chrome / Edge 并通过 HTTPS 访问。');
+    return;
+  }
+  showErr('');
+  try{
+    camStream = await navigator.mediaDevices.getUserMedia({
+      video:{width:{ideal:1280}, height:{ideal:720}, facingMode:'user'},
+      audio:false
+    });
+  }catch(e){
+    let msg = '无法打开摄像头：' + (e.message || e.name);
+    if(e.name === 'NotAllowedError') msg += '（请允许浏览器摄像头权限，并确认已信任证书）';
+    if(e.name === 'NotFoundError') msg += '（未检测到摄像头设备）';
+    showErr(msg);
+    $('meta').textContent = '摄像头不可用';
+    return;
+  }
+  camVideo = document.createElement('video');
+  camVideo.muted = true; camVideo.playsInline = true; camVideo.autoplay = true;
+  camVideo.style.display = 'none';
+  document.body.appendChild(camVideo);
+  camVideo.srcObject = camStream;
+  await camVideo.play();
+  camLoopActive = true; camFrames = 0; camStart = performance.now(); camInFlight = false;
+  $('preview').innerHTML = '<img id="camResult" alt="摄像头实时检测">';
+  $('streamBtn').textContent = '重新连接';
+  $('downloadBar').style.display = 'none';
+  $('meta').textContent = '摄像头启动中…';
+  $('tableWrap').textContent = '实时流模式：画面中实时绘制检测框与耗时。';
+  setTimeout(camTick, 100);
+}
+
+$('streamBtn').onclick = ()=>{
+  if($('streamSource').value === 'camera') return startCameraDetect();
+  const src = $('streamUrl').value.trim();
+  if(!src){ showErr('请填写 RTSP / HTTP 视频流地址，或摄像头编号（如 0）'); return; }
+  showErr(''); streamActive = true;
+  const q = `src=${encodeURIComponent(src)}&imgsz=${$('imgsz').value}&conf=${$('conf').value}`;
+  $('preview').innerHTML = `<img src="/api/stream?${q}" alt="实时流">`;
+  $('meta').textContent = '实时流运行中 · CPU 推理';
+  $('streamBtn').textContent = '重新连接';
+  $('downloadBar').style.display = 'none';
+  $('kTotal').textContent='—'; $('kButt').textContent='—'; $('kCig').textContent='—';
+  $('tableWrap').textContent='实时流模式：画面中实时绘制检测框与耗时。';
+};
+$('stopBtn').onclick = stopStream;
+</script>
+</body>
+</html>

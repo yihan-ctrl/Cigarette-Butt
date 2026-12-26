@@ -1,0 +1,7 @@
+# 推理与图像处理依赖（Web/API 与客户端均使用 Python 标准库，无额外 Web 框架）
+# PyTorch 需按目标环境单独安装：https://pytorch.org/get-started/locally/
+#   CPU:  pip install torch --index-url https://download.pytorch.org/whl/cpu
+#   CUDA: 按本机 CUDA 版本选择对应 whl
+ultralytics>=8.3.0,<9.0.0
+opencv-python>=4.8.0,<5.0.0
+numpy>=1.24.0,<3.0.0

@@ -1,0 +1,40 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.venv/
+venv/
+env/
+
+# IDE / OS
+.idea/
+.vscode/
+*.swp
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# 模型权重与大型导出包（请通过网盘/Release 分发）
+*.pt
+*.onnx
+*.zip
+*.pth
+*.safetensors
+
+# TLS 私钥与运行时生成证书（严禁提交私钥）
+*.crt
+*.key
+*.pem
+certs/*
+!certs/.gitkeep
+
+# 备份产物与运行时输出
+archive/
+predictions/
+web_results/
+*.log
+.env

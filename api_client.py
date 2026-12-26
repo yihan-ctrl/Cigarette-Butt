@@ -1,6 +1,6 @@
 """兼容入口：API 客户端实现已迁移至 src/client.py。
 
-用法: python api_client.py test.jpg --url https://192.168.15.148:8765
+用法: python api_client.py test.jpg --url https://192.168.x.x:8765
 模块级 BASE_URL / API_KEY 的覆盖请使用 CIG_API_URL / CIG_API_KEY 环境变量或 --url。
 """
 from src import client as _client

@@ -52,7 +52,18 @@ pip install -r requirements.txt
 pip install torch --index-url https://download.pytorch.org/whl/cpu
 ```
 
-权重文件不纳入版本控制。将训练导出的 `best.pt` 放在项目根目录，或通过 `CIG_WEIGHTS` 指定路径。
+权重文件不纳入版本控制，请从 [GitHub Releases](https://github.com/yihan-ctrl/Cigarette-Butt/releases) 下载 `best.pt` 并放在项目根目录，或通过 `CIG_WEIGHTS` 指定路径。
+
+校验下载文件的完整性（SHA-256）：
+
+```bash
+# Windows
+certutil -hashfile best.pt SHA256
+# Linux / macOS
+sha256sum best.pt
+```
+
+预期值：`c1f08fe6ef0ac63cc5a3749c0f2c99366875de53102f6ee2916d581622479130`。PyTorch `.pt` 权重基于 pickle 反序列化，请仅加载来自可信来源且校验一致的权重文件。
 
 ## 快速开始
 
@@ -79,7 +90,7 @@ python web_app.py 8765
 python scripts/generate_cert.py
 ```
 
-服务启动后打印本机与局域网访问地址，例如 `https://192.168.15.148:8765`。前端页面包含：
+服务启动后打印本机与局域网访问地址，例如 `https://192.168.x.x:8765`。前端页面包含：
 
 - 图片 / 视频上传检测（支持拖拽、参数调节、结果下载与明细表）
 - **电脑摄像头实时检测**：浏览器 `getUserMedia` 采集 → canvas 抓帧 → JSON base64 检测 API → 实时绘制带框画面
@@ -124,14 +135,14 @@ Windows 防火墙需放行 TCP 8765：右键 `scripts\allow_firewall.bat` → **
 
 ```bash
 # 健康检查
-curl -k https://192.168.15.148:8765/api/health
+curl -k https://192.168.x.x:8765/api/health
 
 # 文件上传检测
 curl -k -X POST -F "file=@test.jpg" -F "imgsz=640" -F "conf=0.25" \
-  https://192.168.15.148:8765/api/v1/detect
+  https://192.168.x.x:8765/api/v1/detect
 
 # Python 客户端
-set CIG_API_URL=https://192.168.15.148:8765
+set CIG_API_URL=https://192.168.x.x:8765
 python api_client.py test.jpg --save-image
 python api_client.py a.jpg b.jpg --batch
 ```

@@ -4,7 +4,7 @@
   from src.client import detect_file, detect_base64, detect_batch, health
 
 也可通过命令行调用:
-  python api_client.py test.jpg --url https://192.168.15.148:8765
+  python api_client.py test.jpg --url https://192.168.x.x:8765
 """
 from __future__ import annotations
 
